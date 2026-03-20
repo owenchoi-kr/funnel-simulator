@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funnel Simulator — Subscription App Channel Budget Optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --surface: #fff;
+    --surface-2: #f5f5f3;
+    --border: rgba(0,0,0,0.06);
+    --border-hover: rgba(0,0,0,0.12);
+    --text: #111;
+    --text-dim: #555;
+    --text-muted: #999;
+    --accent: #4f46e5;
+    --accent-bright: #4338ca;
+    --accent-dim: #6366f1;
+    --green: #0d7c5f;
+    --green-dim: #059669;
+    --red: #e03e3e;
+    --red-dim: #dc2626;
+    --orange: #d97706;
+    --blue: #2563eb;
+    --forest: #0f2e1a;
+    --meta: #0081FB;
+    --google: #34A853;
+    --tiktok: #010101;
+    --asa: #5856D6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  .bg-grid{display:none}
+  .bg-glow{display:none}
+
+  .container{max-width:980px;margin:0 auto;padding:2.5rem 1.5rem}
+  .reveal{opacity:0;transform:translateY(30px);transition:all 0.7s cubic-bezier(0.16,1,0.3,1)}
+  .reveal.visible{opacity:1;transform:translateY(0)}
+  .reveal-d1{transition-delay:0.08s}.reveal-d2{transition-delay:0.16s}
+
+  /* Header */
+  .header{text-align:center;margin-bottom:3rem;padding-top:1rem}
+  .header h1{font-size:clamp(2rem,5vw,2.75rem);font-weight:800;letter-spacing:-0.045em;margin-bottom:0.75rem;line-height:1.1;color:var(--forest)}
+  .header p{color:var(--text-dim);font-size:1.05rem;max-width:560px;margin:0 auto;font-weight:400}
+  .badge{display:inline-flex;align-items:center;gap:0.5rem;background:rgba(79,70,229,0.06);border:1px solid rgba(79,70,229,0.12);border-radius:100px;padding:0.375rem 1rem;font-size:0.72rem;color:var(--accent);margin-bottom:1.5rem;font-weight:600;letter-spacing:0.03em}
+  .badge svg{width:14px;height:14px;stroke:var(--accent)}
+
+  /* Sections */
+  .section{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(1.5rem,3vw,2rem);margin-bottom:1.5rem;transition:box-shadow 0.4s;box-shadow:0 1px 3px rgba(0,0,0,0.02)}
+  .section:hover{box-shadow:0 8px 40px rgba(0,0,0,0.04)}
+  .section-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:var(--text-muted);margin-bottom:1.25rem;display:flex;align-items:center;gap:0.625rem}
+  .section-title::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--accent);flex-shrink:0}
+
+  /* Input row: category + budget */
+  .input-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  @media(max-width:600px){.input-row{grid-template-columns:1fr}}
+  .input-group{display:flex;flex-direction:column;gap:0.5rem}
+  .input-group label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:var(--text-dim)}
+  .styled-select,.styled-input{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:0.75rem 1rem;color:var(--text);font-size:0.95rem;font-family:'Inter',system-ui,sans-serif;width:100%;transition:all 0.25s;appearance:none;-webkit-appearance:none}
+  .styled-select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23999'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center;padding-right:2.5rem;cursor:pointer}
+  .styled-select option{background:var(--surface);color:var(--text)}
+  .styled-input{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:1.1rem}
+  .styled-select:focus,.styled-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,0.08)}
+
+  /* Sliders */
+  .slider-section{margin-top:0.5rem}
+  .slider-row{display:grid;grid-template-columns:140px 1fr 60px 90px 36px;align-items:center;gap:0.75rem;margin-bottom:1rem;padding:0.5rem 0}
+  @media(max-width:600px){.slider-row{grid-template-columns:100px 1fr 50px 70px 28px;gap:0.5rem}}
+  .ch-info{display:flex;align-items:center;gap:0.5rem;font-size:0.85rem;font-weight:600}
+  .ch-logo{width:24px;height:24px;flex-shrink:0;border-radius:6px;display:flex;align-items:center;justify-content:center}
+  .ch-logo svg{width:14px;height:14px}
+  .ch-logo-meta{background:linear-gradient(135deg,#0081FB,#00C2FF)}
+  .ch-logo-google{background:linear-gradient(135deg,#4285F4,#34A853)}
+  .ch-logo-tiktok{background:#222;border:1px solid rgba(0,0,0,0.08)}
+  .ch-logo-asa{background:linear-gradient(135deg,#007AFF,#5856D6)}
+  .pct-val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:0.9rem;text-align:right}
+  .dollar-val{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:0.78rem;color:var(--text-dim);text-align:right}
+  .lock-btn{width:28px;height:28px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text-muted);cursor:pointer;font-size:0.75rem;display:flex;align-items:center;justify-content:center;transition:all 0.25s}
+  .lock-btn.locked{background:rgba(79,70,229,0.08);border-color:rgba(79,70,229,0.25);color:var(--accent)}
+  .lock-btn:hover{border-color:var(--accent)}
+
+  /* Custom range slider */
+  input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:2px;outline:none;cursor:pointer;background:transparent}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;border:2px solid #fff;cursor:pointer;margin-top:-8px;box-shadow:0 1px 6px rgba(0,0,0,0.2);transition:transform 0.15s}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+  input[type=range]::-moz-range-track{height:4px;border-radius:2px}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;border:2px solid #fff;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,0.2)}
+  .slider-meta::-webkit-slider-thumb{background:var(--meta)}.slider-meta{background:linear-gradient(90deg,var(--meta),rgba(0,129,251,0.2))}
+  .slider-google::-webkit-slider-thumb{background:var(--google)}.slider-google{background:linear-gradient(90deg,var(--google),rgba(52,168,83,0.2))}
+  .slider-tiktok::-webkit-slider-thumb{background:#25F4EE}.slider-tiktok{background:linear-gradient(90deg,#25F4EE,rgba(37,244,238,0.2))}
+  .slider-asa::-webkit-slider-thumb{background:var(--asa)}.slider-asa{background:linear-gradient(90deg,var(--asa),rgba(88,86,214,0.2))}
+  .slider-meta::-moz-range-thumb{background:var(--meta)}.slider-google::-moz-range-thumb{background:var(--google)}.slider-tiktok::-moz-range-thumb{background:#25F4EE}.slider-asa::-moz-range-thumb{background:var(--asa)}
+
+  .total-bar{display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;background:var(--surface-2);border-radius:10px;border:1px solid var(--border);margin-top:0.5rem;font-size:0.85rem}
+  .total-bar .label{color:var(--text-dim);font-weight:600}.total-bar .value{font-family:'JetBrains Mono',monospace;font-weight:700}
+  .btn-row{display:flex;gap:0.5rem;margin-top:1rem}
+  .btn{display:inline-flex;align-items:center;gap:0.375rem;padding:0.5rem 1rem;border-radius:10px;font-size:0.78rem;font-weight:600;border:1px solid var(--border);background:var(--surface-2);color:var(--text-dim);cursor:pointer;transition:all 0.25s;font-family:'Inter',system-ui,sans-serif}
+  .btn:hover{background:rgba(79,70,229,0.06);border-color:rgba(79,70,229,0.2);color:var(--text);transform:translateY(-1px)}
+
+  /* Funnel — Amplitude-style tapered visualization */
+  .funnel{display:flex;flex-direction:column;align-items:center;gap:0;width:100%}
+  .funnel-step{display:grid;grid-template-columns:140px 1fr 100px;align-items:center;gap:0.75rem;width:100%;padding:0.125rem 0}
+  @media(max-width:600px){.funnel-step{grid-template-columns:90px 1fr 70px}}
+  .funnel-step-name{font-size:0.72rem;font-weight:600;color:var(--text-dim);text-align:right}
+  .funnel-step-value{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:0.95rem;text-align:left}
+  .funnel-bar-wrap{position:relative;display:flex;justify-content:center}
+  .funnel-trapezoid{position:relative;overflow:hidden;transition:all 0.5s cubic-bezier(0.16,1,0.3,1)}
+  .funnel-trapezoid-inner{display:flex;height:100%;width:100%}
+  .funnel-segment{height:100%;transition:width 0.4s cubic-bezier(0.16,1,0.3,1);min-width:0}
+  .seg-meta{background:#0081FB}.seg-google{background:#34A853}
+  .seg-tiktok{background:#666}.seg-asa{background:#5856D6}
+  .funnel-conv{display:flex;align-items:center;justify-content:center;padding:0.125rem 0;width:100%}
+  .funnel-conv-line{width:1px;height:16px;background:var(--border);margin:0 0.5rem}
+  .funnel-conv-rate{font-size:0.65rem;font-weight:600;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
+  .funnel-legend{display:flex;gap:1rem;justify-content:center;margin-top:1.25rem;flex-wrap:wrap}
+  .legend-item{display:flex;align-items:center;gap:0.375rem;font-size:0.72rem;color:var(--text-dim);font-weight:500}
+  .legend-dot{width:10px;height:10px;border-radius:3px}
+
+  /* Channel cards */
+  .channel-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}
+  @media(max-width:600px){.channel-cards{grid-template-columns:1fr}}
+  .ch-card{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:1.25rem;transition:all 0.3s;cursor:default}
+  .ch-card:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,0,0,0.04)}
+  .ch-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+  .ch-card-name{display:flex;align-items:center;gap:0.5rem;font-weight:700;font-size:0.9rem}
+  .ch-card-badge{font-size:0.6rem;font-weight:800;padding:0.2rem 0.5rem;border-radius:6px;text-transform:uppercase;letter-spacing:0.08em}
+  .badge-best{background:rgba(13,124,95,0.08);color:var(--green)}.badge-worst{background:rgba(224,62,62,0.08);color:var(--red)}
+  .ch-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem}
+  .ch-card-metric{padding:0.375rem 0}
+  .ch-card-metric .label{font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:var(--text-dim);margin-bottom:0.125rem}
+  .ch-card-metric .val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:0.95rem}
+
+  /* Comparison */
+  .comparison{display:grid;grid-template-columns:1fr auto 1fr;gap:1.5rem;align-items:start}
+  @media(max-width:640px){.comparison{grid-template-columns:1fr;gap:1rem}}
+  .comp-col{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:1.5rem}
+  .comp-col h4{font-size:0.62rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--text-muted);margin-bottom:1rem;font-weight:700}
+  .comp-alloc{margin-bottom:0.5rem;display:flex;justify-content:space-between;align-items:center;font-size:0.85rem}
+  .comp-alloc .ch{display:flex;align-items:center;gap:0.375rem;font-weight:500}.comp-alloc .pct{font-family:'JetBrains Mono',monospace;font-weight:700}
+  .comp-result{margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--border);text-align:center}
+  .comp-result .num{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:1.5rem}
+  .comp-result .lbl{font-size:0.62rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--text-dim);font-weight:700;margin-top:0.25rem}
+  .comp-delta{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem 0}
+  .delta-num{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:2rem;line-height:1}
+  .delta-sub{font-size:0.72rem;color:var(--text-dim);margin-top:0.25rem;font-weight:600}
+  .delta-mrr{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1rem;margin-top:0.5rem}
+  .btn-optimal{margin-top:0.75rem;padding:0.5rem 1.25rem;background:var(--forest);color:#fff;border:none;border-radius:10px;font-size:0.78rem;font-weight:700;cursor:pointer;transition:all 0.3s;font-family:'Inter',system-ui,sans-serif}
+  .btn-optimal:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(15,46,26,0.25);background:#1a4a28}
+
+
+  /* Delta card */
+  .delta-card{background:var(--forest);color:#fff;border:none;border-radius:16px;padding:1.75rem;font-family:'JetBrains Mono',monospace;position:relative;overflow:hidden}
+  .delta-card::before{content:'';position:absolute;top:-50%;right:-20%;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,0.03);pointer-events:none}
+  .delta-card-title{font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:0.14em;color:rgba(255,255,255,0.5);margin-bottom:1rem}
+  .delta-card-row{display:flex;justify-content:space-between;font-size:0.82rem;padding:0.25rem 0;color:rgba(255,255,255,0.5)}
+  .delta-card-row .val{color:#fff;font-weight:600}
+  .delta-card-divider{border:none;border-top:1px dashed rgba(255,255,255,0.15);margin:0.75rem 0}
+  .delta-card-highlight{text-align:center;padding:0.75rem 0}
+  .delta-card-highlight .big{font-size:1.5rem;font-weight:800;color:#34d399}
+  .delta-card-highlight .sub{font-size:0.78rem;color:rgba(255,255,255,0.5);margin-top:0.125rem}
+  .delta-card-footer{text-align:center;margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid rgba(255,255,255,0.1)}
+  .delta-card-footer a{color:rgba(255,255,255,0.6);font-size:0.72rem;text-decoration:none;font-weight:600}
+  .share-row{display:flex;gap:0.5rem;justify-content:center;margin-top:1rem}
+  .btn-share{padding:0.5rem 1rem;border-radius:10px;font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.25s;font-family:'Inter',system-ui,sans-serif;border:1px solid var(--border)}
+  .btn-share-li{background:rgba(10,102,194,0.06);color:#0a66c2;border-color:rgba(10,102,194,0.15)}
+  .btn-share-li:hover{background:rgba(10,102,194,0.12)}
+  .btn-share-copy{background:var(--surface-2);color:var(--text-dim)}
+  .btn-share-copy:hover{background:rgba(79,70,229,0.06);color:var(--text)}
+
+  /* CTA */
+  .cta-section{background:var(--forest);border-radius:24px;padding:clamp(2.5rem,5vw,4rem) clamp(2rem,4vw,3rem);text-align:center;position:relative;overflow:hidden;color:#fff}
+  .cta-section::before{content:'';position:absolute;top:-50%;right:-20%;width:400px;height:400px;border-radius:50%;background:rgba(255,255,255,0.03);pointer-events:none}
+  .cta-section>*{position:relative;z-index:1}
+  .cta-section h3{font-size:1.1rem;margin-bottom:0.375rem;font-weight:700;color:rgba(255,255,255,0.6)}
+  .cta-section .cta-headline{font-size:clamp(1.25rem,3vw,1.5rem);font-weight:800;margin-bottom:1.5rem;color:#fff}
+  .cta-btn{display:inline-flex;align-items:center;gap:0.5rem;padding:0.875rem 2.25rem;background:#fff;color:var(--forest);border:none;border-radius:100px;font-size:0.95rem;font-weight:700;cursor:pointer;text-decoration:none;transition:all 0.35s;font-family:'Inter',system-ui,sans-serif}
+  .cta-btn:hover{transform:translateY(-3px);box-shadow:0 4px 20px rgba(255,255,255,0.15)}
+  .cta-features{display:flex;justify-content:center;gap:2rem;margin-top:1.5rem;font-size:0.78rem;color:rgba(255,255,255,0.4);flex-wrap:wrap}
+  .cta-features span{display:flex;align-items:center;gap:0.375rem}
+  .cta-features span::before{content:'';width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,0.3)}
+
+  /* Empty state */
+  .empty-state{text-align:center;padding:3rem 2rem;color:var(--text-muted)}
+  .empty-state .icon{font-size:2.5rem;margin-bottom:1rem;opacity:0.4}
+  .empty-state .msg{font-size:0.95rem;font-weight:500;margin-bottom:0.5rem}
+  .empty-state .sub{font-size:0.78rem}
+
+  /* Tooltip */
+  .tooltip-wrap{position:relative;display:inline-flex}
+  .tooltip-wrap .tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--forest);border:none;border-radius:8px;padding:0.4rem 0.75rem;font-size:0.68rem;color:#fff;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 0.2s;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+  .tooltip-wrap:hover .tip{opacity:1}
+
+  /* Efficiency bar in channel cards */
+  .eff-bar{width:100%;height:4px;border-radius:2px;background:rgba(0,0,0,0.04);margin-top:0.5rem;overflow:hidden}
+  .eff-bar-fill{height:100%;border-radius:2px;transition:width 0.4s cubic-bezier(0.16,1,0.3,1)}
+
+  .footer{text-align:center;padding:3rem 0 1.5rem;font-size:0.72rem;color:var(--text-muted);line-height:2}
+  .footer a{color:var(--text-dim);text-decoration:none}
+  .mv{font-family:'JetBrains Mono',monospace;font-weight:600}
+
+  @media(max-width:640px){
+    .container{padding:1.25rem 1rem}
+    .header h1{font-size:1.8rem}
+    .section{padding:1.25rem;border-radius:16px}
+    .cta-features{flex-direction:column;gap:0.5rem;align-items:center}
+    .comparison{grid-template-columns:1fr}
+    .comp-delta{flex-direction:row;gap:1rem;padding:0.5rem 0}
+    .slider-row{grid-template-columns:90px 1fr 42px 60px 28px;gap:0.375rem}
+    .ch-info{font-size:0.75rem;gap:0.375rem}
+    .ch-logo{width:20px;height:20px}
+  }
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="container">
+
+  <div class="header reveal">
+    <div class="badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      Interactive Simulator &middot; SOSA 2026 Data
+    </div>
+    <h1>Funnel Simulator</h1>
+    <p>Reallocate your ad budget across channels. See how it changes your subscriber count &mdash; instantly.</p>
+  </div>
+
+  <!-- Input: Category + Budget -->
+  <div class="section reveal">
+    <div class="section-title">Category &amp; Budget</div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>App Category</label>
+        <select class="styled-select" id="categorySelect" onchange="onCategoryChange()"></select>
+      </div>
+      <div class="input-group">
+        <label>Monthly Ad Budget</label>
+        <div style="position:relative">
+          <span style="position:absolute;left:1rem;top:50%;transform:translateY(-50%);font-family:'JetBrains Mono',monospace;font-weight:600;font-size:1.1rem;color:var(--text-muted);pointer-events:none">$</span>
+          <input class="styled-input" type="number" id="budgetInput" value="10000" min="0" step="500" oninput="scheduleUpdate()" style="padding-left:1.75rem">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input: Channel Allocation -->
+  <div class="section reveal">
+    <div class="section-title">Channel Budget Allocation</div>
+    <div class="slider-section" id="sliderSection"></div>
+    <div class="total-bar">
+      <span class="label">Total</span>
+      <span class="value" id="totalBar">$10,000 (100%)</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="resetSliders()">Reset Allocation</button>
+    </div>
+  </div>
+
+  <!-- Output: Funnel -->
+  <div class="section reveal">
+    <div class="section-title">Live Funnel</div>
+    <div class="funnel" id="funnelViz"></div>
+    <div class="funnel-legend">
+      <div class="legend-item"><div class="legend-dot seg-meta"></div>Meta</div>
+      <div class="legend-item"><div class="legend-dot seg-google"></div>Google</div>
+      <div class="legend-item"><div class="legend-dot seg-tiktok"></div>TikTok</div>
+      <div class="legend-item"><div class="legend-dot seg-asa"></div>ASA</div>
+    </div>
+  </div>
+
+  <!-- Output: Channel Cards -->
+  <div class="section reveal">
+    <div class="section-title">Channel Performance</div>
+    <div class="channel-cards" id="channelCards"></div>
+  </div>
+
+  <!-- Output: Your Mix vs Optimal -->
+  <div class="section reveal">
+    <div class="section-title">Your Mix vs Optimal</div>
+    <div class="comparison" id="comparisonSection"></div>
+  </div>
+
+  <!-- Output: Delta Card -->
+  <div class="section reveal">
+    <div class="section-title">Share Your Result</div>
+    <div class="delta-card" id="deltaCard"></div>
+    <div class="share-row">
+      <button class="btn-share btn-share-li" onclick="shareLinkedIn()">Share on LinkedIn</button>
+      <button class="btn-share btn-share-copy" onclick="copyResult()">Copy</button>
+    </div>
+  </div>
+
+  <!-- Core Plan upsell -->
+  <div class="section reveal" style="background:var(--surface-2);border:1px dashed var(--border)">
+    <div class="section-title">Want real numbers instead of estimates?</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="ch-card" style="background:var(--surface)">
+        <div class="ch-card-head"><span class="ch-card-name" style="font-size:0.82rem">This simulator</span><span class="ch-card-badge" style="background:rgba(0,0,0,0.04);color:var(--text-muted)">ESTIMATE</span></div>
+        <div class="ch-card-grid">
+          <div class="ch-card-metric"><div class="label">Data source</div><div class="val" style="font-size:0.82rem">Industry benchmarks</div></div>
+          <div class="ch-card-metric"><div class="label">Refresh</div><div class="val" style="font-size:0.82rem">Static</div></div>
+          <div class="ch-card-metric"><div class="label">Channels</div><div class="val" style="font-size:0.82rem">4 aggregated</div></div>
+          <div class="ch-card-metric"><div class="label">Granularity</div><div class="val" style="font-size:0.82rem">Category avg</div></div>
+        </div>
+      </div>
+      <div class="ch-card" style="background:var(--surface);border-color:rgba(13,124,95,0.2)">
+        <div class="ch-card-head"><span class="ch-card-name" style="font-size:0.82rem">Core Plan</span><span class="ch-card-badge badge-best">REAL DATA</span></div>
+        <div class="ch-card-grid">
+          <div class="ch-card-metric"><div class="label">Data source</div><div class="val" style="font-size:0.82rem;color:var(--green)">Your actual ads</div></div>
+          <div class="ch-card-metric"><div class="label">Refresh</div><div class="val" style="font-size:0.82rem;color:var(--green)">Real-time</div></div>
+          <div class="ch-card-metric"><div class="label">Channels</div><div class="val" style="font-size:0.82rem;color:var(--green)">Per creative</div></div>
+          <div class="ch-card-metric"><div class="label">Granularity</div><div class="val" style="font-size:0.82rem;color:var(--green)">Your app data</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-section reveal">
+    <h3>You just spent 3 minutes on estimates.</h3>
+    <p class="cta-headline">Core Plan shows this with real data. Every day.</p>
+    <a href="https://coreplan.airbridge.io/waitinglist?utm_source=funnel-simulator&utm_medium=tool&utm_campaign=linkedin-gtm" class="cta-btn" target="_blank">Get Started</a>
+    <div class="cta-features">
+      <span>15K installs free</span>
+      <span>$0.05/install</span>
+      <span>No sales call</span>
+    </div>
+  </div>
+
+  <div class="footer reveal">
+    <a href="https://www.linkedin.com/in/owenchoi-kr/" target="_blank">Owen Choi</a> &middot; Built with Claude Code<br>
+    Channel benchmarks: <a href="https://www.liftoff.io/" target="_blank">Liftoff 2025</a> &middot; Category data: <a href="https://www.revenuecat.com/state-of-subscription-apps-2026/" target="_blank">RevenueCat SOSA 2026</a>
+  </div>
+</div>
+
+<script>
+// ── Scroll Reveal ──
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}})},{threshold:0.08,rootMargin:'0px 0px -30px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// ── Benchmark Data ──
+const DATA={"health_fitness":{"name":"Health & Fitness","icon":"\ud83c\udfc3","arpu":14.99,"channels":{"meta":{"cpi":3.20,"trial_rate":0.22,"paid_rate":0.038},"google":{"cpi":2.80,"trial_rate":0.18,"paid_rate":0.042},"tiktok":{"cpi":1.90,"trial_rate":0.15,"paid_rate":0.028},"asa":{"cpi":4.50,"trial_rate":0.35,"paid_rate":0.052}}},"photo_video":{"name":"Photo & Video","icon":"\ud83d\udcf8","arpu":9.99,"channels":{"meta":{"cpi":2.80,"trial_rate":0.24,"paid_rate":0.032},"google":{"cpi":2.40,"trial_rate":0.20,"paid_rate":0.035},"tiktok":{"cpi":1.60,"trial_rate":0.18,"paid_rate":0.025},"asa":{"cpi":3.80,"trial_rate":0.32,"paid_rate":0.048}}},"lifestyle":{"name":"Lifestyle","icon":"\u2728","arpu":11.99,"channels":{"meta":{"cpi":3.50,"trial_rate":0.20,"paid_rate":0.028},"google":{"cpi":3.10,"trial_rate":0.16,"paid_rate":0.032},"tiktok":{"cpi":2.10,"trial_rate":0.14,"paid_rate":0.022},"asa":{"cpi":4.80,"trial_rate":0.30,"paid_rate":0.042}}},"productivity":{"name":"Productivity","icon":"\u26a1","arpu":12.99,"channels":{"meta":{"cpi":3.80,"trial_rate":0.19,"paid_rate":0.045},"google":{"cpi":3.20,"trial_rate":0.22,"paid_rate":0.052},"tiktok":{"cpi":2.50,"trial_rate":0.12,"paid_rate":0.030},"asa":{"cpi":5.20,"trial_rate":0.38,"paid_rate":0.060}}},"entertainment":{"name":"Entertainment","icon":"\ud83c\udfac","arpu":7.99,"channels":{"meta":{"cpi":2.40,"trial_rate":0.28,"paid_rate":0.055},"google":{"cpi":2.10,"trial_rate":0.24,"paid_rate":0.058},"tiktok":{"cpi":1.40,"trial_rate":0.22,"paid_rate":0.042},"asa":{"cpi":3.20,"trial_rate":0.35,"paid_rate":0.065}}},"education":{"name":"Education","icon":"\ud83d\udcda","arpu":14.99,"channels":{"meta":{"cpi":3.60,"trial_rate":0.20,"paid_rate":0.035},"google":{"cpi":3.00,"trial_rate":0.18,"paid_rate":0.040},"tiktok":{"cpi":2.00,"trial_rate":0.15,"paid_rate":0.028},"asa":{"cpi":5.00,"trial_rate":0.33,"paid_rate":0.050}}},"music":{"name":"Music","icon":"\ud83c\udfb5","arpu":9.99,"channels":{"meta":{"cpi":2.20,"trial_rate":0.30,"paid_rate":0.062},"google":{"cpi":1.90,"trial_rate":0.26,"paid_rate":0.065},"tiktok":{"cpi":1.20,"trial_rate":0.24,"paid_rate":0.050},"asa":{"cpi":2.80,"trial_rate":0.38,"paid_rate":0.072}}},"news_magazines":{"name":"News & Magazines","icon":"\ud83d\udcf0","arpu":11.99,"channels":{"meta":{"cpi":3.40,"trial_rate":0.21,"paid_rate":0.042},"google":{"cpi":2.90,"trial_rate":0.19,"paid_rate":0.048},"tiktok":{"cpi":2.20,"trial_rate":0.13,"paid_rate":0.030},"asa":{"cpi":4.60,"trial_rate":0.30,"paid_rate":0.055}}},"social_networking":{"name":"Social Networking","icon":"\ud83d\udcac","arpu":6.99,"channels":{"meta":{"cpi":2.00,"trial_rate":0.18,"paid_rate":0.025},"google":{"cpi":1.80,"trial_rate":0.15,"paid_rate":0.028},"tiktok":{"cpi":1.10,"trial_rate":0.14,"paid_rate":0.020},"asa":{"cpi":3.00,"trial_rate":0.25,"paid_rate":0.035}}},"finance":{"name":"Finance","icon":"\ud83d\udcb0","arpu":19.99,"channels":{"meta":{"cpi":4.20,"trial_rate":0.18,"paid_rate":0.048},"google":{"cpi":3.60,"trial_rate":0.20,"paid_rate":0.055},"tiktok":{"cpi":2.80,"trial_rate":0.12,"paid_rate":0.032},"asa":{"cpi":5.80,"trial_rate":0.32,"paid_rate":0.062}}},"food_drink":{"name":"Food & Drink","icon":"\ud83c\udf55","arpu":9.99,"channels":{"meta":{"cpi":3.00,"trial_rate":0.22,"paid_rate":0.040},"google":{"cpi":2.60,"trial_rate":0.19,"paid_rate":0.045},"tiktok":{"cpi":1.80,"trial_rate":0.16,"paid_rate":0.032},"asa":{"cpi":4.20,"trial_rate":0.30,"paid_rate":0.055}}},"travel":{"name":"Travel","icon":"\u2708\ufe0f","arpu":14.99,"channels":{"meta":{"cpi":3.80,"trial_rate":0.18,"paid_rate":0.030},"google":{"cpi":3.40,"trial_rate":0.16,"paid_rate":0.035},"tiktok":{"cpi":2.40,"trial_rate":0.12,"paid_rate":0.022},"asa":{"cpi":5.40,"trial_rate":0.28,"paid_rate":0.045}}},"weather":{"name":"Weather","icon":"\ud83c\udf24","arpu":4.99,"channels":{"meta":{"cpi":1.80,"trial_rate":0.32,"paid_rate":0.058},"google":{"cpi":1.50,"trial_rate":0.28,"paid_rate":0.062},"tiktok":{"cpi":1.00,"trial_rate":0.22,"paid_rate":0.045},"asa":{"cpi":2.40,"trial_rate":0.40,"paid_rate":0.072}}},"utilities":{"name":"Utilities","icon":"\ud83d\udd27","arpu":7.99,"channels":{"meta":{"cpi":2.60,"trial_rate":0.25,"paid_rate":0.052},"google":{"cpi":2.20,"trial_rate":0.22,"paid_rate":0.058},"tiktok":{"cpi":1.50,"trial_rate":0.18,"paid_rate":0.038},"asa":{"cpi":3.40,"trial_rate":0.35,"paid_rate":0.065}}},"business":{"name":"Business","icon":"\ud83d\udcbc","arpu":24.99,"channels":{"meta":{"cpi":5.20,"trial_rate":0.16,"paid_rate":0.050},"google":{"cpi":4.40,"trial_rate":0.18,"paid_rate":0.055},"tiktok":{"cpi":3.20,"trial_rate":0.10,"paid_rate":0.035},"asa":{"cpi":6.80,"trial_rate":0.28,"paid_rate":0.062}}}};
+
+const CHANNELS=['meta','google','tiktok','asa'];
+const CH_NAMES={meta:'Meta',google:'Google',tiktok:'TikTok',asa:'ASA'};
+const CH_CLASSES={meta:'seg-meta',google:'seg-google',tiktok:'seg-tiktok',asa:'seg-asa'};
+const CH_LOGO_CLASSES={meta:'ch-logo-meta',google:'ch-logo-google',tiktok:'ch-logo-tiktok',asa:'ch-logo-asa'};
+const CH_LOGOS={
+  meta:`<div class="ch-logo ch-logo-meta"><svg viewBox="0 0 24 24" fill="white"><path d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></svg></div>`,
+  google:`<div class="ch-logo ch-logo-google"><svg viewBox="0 0 24 24" fill="white"><path d="M3.9998 22.9291C1.7908 22.9291 0 21.1383 0 18.9293s1.7908-3.9998 3.9998-3.9998 3.9998 1.7908 3.9998 3.9998-1.7908 3.9998-3.9998 3.9998zm19.4643-6.0004L15.4632 3.072C14.3586 1.1587 11.9121.5028 9.9988 1.6074S7.4295 5.1585 8.5341 7.0718l8.0009 13.8567c1.1046 1.9133 3.5511 2.5679 5.4644 1.4646 1.9134-1.1046 2.568-3.5511 1.4647-5.4644zM7.5137 4.8438L1.5645 15.1484A4.5 4.5 0 0 1 4 14.4297c2.5597-.0075 4.6248 2.1585 4.4941 4.7148l3.2168-5.5723-3.6094-6.25c-.4499-.7793-.6322-1.6394-.5878-2.4784z"/></svg></div>`,
+  tiktok:`<div class="ch-logo ch-logo-tiktok"><svg viewBox="0 0 24 24" fill="white"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></div>`,
+  asa:`<div class="ch-logo ch-logo-asa"><svg viewBox="0 0 24 24" fill="white"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></div>`
+};
+const CH_COLORS={meta:'#0081FB',google:'#34A853',tiktok:'#25F4EE',asa:'#5856D6'};
+
+// ── State ──
+let allocs={meta:40,google:30,tiktok:20,asa:10};
+let locks={meta:false,google:false,tiktok:false,asa:false};
+let currentCategory='health_fitness';
+let animFrame=null;
+
+// ── Helpers ──
+const fmt=n=>isFinite(n)?'$'+n.toFixed(2):'\u2014';
+const fmtK=n=>isFinite(n)?'$'+Math.round(n).toLocaleString('en-US'):'\u2014';
+const fmtN=n=>isFinite(n)?Math.round(n).toLocaleString('en-US'):'0';
+const pct=n=>isFinite(n)?(n*100).toFixed(1)+'%':'0%';
+
+// ── Animated numbers ──
+const animTargets={};
+const animCurrents={};
+function animateNumber(el,target,prefix,suffix,decimals){
+  const id=el.id||el.dataset.animId||(el.dataset.animId=Math.random().toString(36).slice(2));
+  animTargets[id]={el,target,prefix:prefix||'',suffix:suffix||'',decimals:decimals||0};
+  if(!animCurrents[id])animCurrents[id]=0;
+}
+function tickNumbers(){
+  for(const[id,cfg] of Object.entries(animTargets)){
+    const cur=animCurrents[id]||0;
+    const diff=cfg.target-cur;
+    if(Math.abs(diff)<(cfg.decimals>0?0.01:0.5)){
+      animCurrents[id]=cfg.target;
+      cfg.el.textContent=cfg.prefix+(cfg.decimals>0?cfg.target.toFixed(cfg.decimals):Math.round(cfg.target).toLocaleString('en-US'))+cfg.suffix;
+    } else {
+      animCurrents[id]=cur+diff*0.15;
+      const v=animCurrents[id];
+      cfg.el.textContent=cfg.prefix+(cfg.decimals>0?v.toFixed(cfg.decimals):Math.round(v).toLocaleString('en-US'))+cfg.suffix;
+    }
+  }
+  requestAnimationFrame(tickNumbers);
+}
+requestAnimationFrame(tickNumbers);
+
+// ── Init Category Dropdown ──
+function initCategories(){
+  const sel=document.getElementById('categorySelect');
+  for(const[key,cat] of Object.entries(DATA)){
+    const opt=document.createElement('option');
+    opt.value=key;opt.textContent=cat.icon+' '+cat.name;
+    sel.appendChild(opt);
+  }
+  sel.value='health_fitness';
+}
+
+function onCategoryChange(){
+  currentCategory=document.getElementById('categorySelect').value;
+  scheduleUpdate();
+}
+
+// ── Build Sliders ──
+function buildSliders(){
+  const wrap=document.getElementById('sliderSection');
+  wrap.innerHTML=CHANNELS.map(ch=>`
+    <div class="slider-row">
+      <div class="ch-info">${CH_LOGOS[ch]}<span>${CH_NAMES[ch]}</span></div>
+      <input type="range" min="0" max="100" value="${allocs[ch]}" step="1" class="slider-${ch}" id="slider-${ch}" oninput="onSlider('${ch}',this.value)">
+      <span class="pct-val" id="pct-${ch}" style="color:${CH_COLORS[ch]}">${allocs[ch]}%</span>
+      <span class="dollar-val" id="dollar-${ch}"></span>
+      <button class="lock-btn ${locks[ch]?'locked':''}" id="lock-${ch}" onclick="toggleLock('${ch}')" title="Lock this channel">${locks[ch]?'\ud83d\udd12':'\ud83d\udd13'}</button>
+    </div>`).join('');
+  updateSliderBgs();
+}
+
+function updateSliderBgs(){
+  CHANNELS.forEach(ch=>{
+    const sl=document.getElementById('slider-'+ch);
+    if(!sl)return;
+    const v=allocs[ch];
+    const color=CH_COLORS[ch];
+    sl.style.background=`linear-gradient(90deg, ${color} 0%, ${color} ${v}%, rgba(255,255,255,0.05) ${v}%, rgba(255,255,255,0.05) 100%)`;
+  });
+}
+
+function toggleLock(ch){
+  locks[ch]=!locks[ch];
+  const btn=document.getElementById('lock-'+ch);
+  btn.classList.toggle('locked',locks[ch]);
+  btn.textContent=locks[ch]?'\ud83d\udd12':'\ud83d\udd13';
+}
+
+function onSlider(ch,val){
+  val=parseInt(val);
+  const oldVal=allocs[ch];
+  const diff=val-oldVal;
+  if(diff===0)return;
+
+  const unlocked=CHANNELS.filter(c=>c!==ch&&!locks[c]);
+  const lockedSum=CHANNELS.filter(c=>c!==ch&&locks[c]).reduce((s,c)=>s+allocs[c],0);
+  const maxForCh=100-lockedSum;
+
+  // Cap at maximum available
+  if(val>maxForCh){val=maxForCh;document.getElementById('slider-'+ch).value=val}
+
+  allocs[ch]=val;
+  const remainder=100-val-lockedSum;
+
+  // Edge case: all other sliders are locked (0 unlocked peers)
+  // The dragged slider absorbs whatever is left
+  if(unlocked.length===0){
+    // If this channel is the only unlocked one, set it to remainder
+    if(!locks[ch]){
+      allocs[ch]=100-lockedSum;
+      document.getElementById('slider-'+ch).value=allocs[ch];
+    } else {
+      allocs[ch]=oldVal;
+      document.getElementById('slider-'+ch).value=oldVal;
+    }
+    CHANNELS.forEach(c=>{
+      document.getElementById('pct-'+c).textContent=allocs[c]+'%';
+    });
+    updateSliderBgs();
+    scheduleUpdate();
+    return;
+  }
+
+  // Edge case: 3 sliders locked, 1 unlocked peer auto-fills
+  if(unlocked.length===1){
+    allocs[unlocked[0]]=remainder;
+    CHANNELS.forEach(c=>{
+      allocs[c]=Math.max(0,Math.min(100,allocs[c]));
+      document.getElementById('slider-'+c).value=allocs[c];
+      document.getElementById('pct-'+c).textContent=allocs[c]+'%';
+    });
+    updateSliderBgs();
+    scheduleUpdate();
+    return;
+  }
+
+  // Normal case: distribute remainder proportionally
+  const unlockedSum=unlocked.reduce((s,c)=>s+allocs[c],0);
+  if(unlockedSum===0){
+    const each=Math.floor(remainder/unlocked.length);
+    let leftover=remainder-each*unlocked.length;
+    unlocked.forEach((c,i)=>{allocs[c]=each+(i<leftover?1:0)});
+  } else {
+    let newSum=0;
+    unlocked.forEach((c,i)=>{
+      if(i===unlocked.length-1){allocs[c]=remainder-newSum}
+      else{allocs[c]=Math.max(0,Math.round(allocs[c]/unlockedSum*remainder));newSum+=allocs[c]}
+    });
+    // Safety: fix negative values
+    if(allocs[unlocked[unlocked.length-1]]<0){
+      allocs[unlocked[unlocked.length-1]]=0;
+      const rest=unlocked.slice(0,-1);
+      const restSum=rest.reduce((s,c)=>s+allocs[c],0);
+      if(restSum>0){let ns=0;rest.forEach((c,i)=>{if(i===rest.length-1)allocs[c]=remainder-ns;else{allocs[c]=Math.round(allocs[c]/restSum*remainder);ns+=allocs[c]}})}
+    }
+  }
+
+  CHANNELS.forEach(c=>{
+    allocs[c]=Math.max(0,Math.min(100,allocs[c]));
+    document.getElementById('slider-'+c).value=allocs[c];
+    document.getElementById('pct-'+c).textContent=allocs[c]+'%';
+  });
+  updateSliderBgs();
+  scheduleUpdate();
+}
+
+function resetSliders(){
+  allocs={meta:40,google:30,tiktok:20,asa:10};
+  locks={meta:false,google:false,tiktok:false,asa:false};
+  CHANNELS.forEach(ch=>{
+    document.getElementById('slider-'+ch).value=allocs[ch];
+    document.getElementById('pct-'+ch).textContent=allocs[ch]+'%';
+    const btn=document.getElementById('lock-'+ch);
+    btn.classList.remove('locked');btn.textContent='\ud83d\udd13';
+  });
+  updateSliderBgs();
+  scheduleUpdate();
+}
+
+// ── Compute funnel per channel ──
+function computeChannel(ch,spend,catData){
+  const d=catData.channels[ch];
+  const installs=spend/d.cpi;
+  const trials=installs*d.trial_rate;
+  const subs=trials*d.paid_rate;
+  const cps=subs>0?spend/subs:Infinity;
+  return{ch,spend,installs,trials,subs,cps};
+}
+
+function computeAll(){
+  const budget=parseFloat(document.getElementById('budgetInput').value)||0;
+  const cat=DATA[currentCategory];
+  const results=CHANNELS.map(ch=>{
+    const spend=budget*(allocs[ch]/100);
+    return computeChannel(ch,spend,cat);
+  });
+  const totals={spend:0,installs:0,trials:0,subs:0};
+  results.forEach(r=>{totals.spend+=r.spend;totals.installs+=r.installs;totals.trials+=r.trials;totals.subs+=r.subs});
+  totals.revenue=totals.subs*cat.arpu;
+  return{results,totals,budget,cat};
+}
+
+function computeOptimal(){
+  const budget=parseFloat(document.getElementById('budgetInput').value)||0;
+  const cat=DATA[currentCategory];
+  const cpsByChannel=CHANNELS.map(ch=>{
+    const d=cat.channels[ch];
+    const cps=d.cpi/(d.trial_rate*d.paid_rate);
+    return{ch,cps};
+  });
+  const totalInvCps=cpsByChannel.reduce((s,x)=>s+(1/x.cps),0);
+  const optAllocs={};
+  cpsByChannel.forEach(x=>{optAllocs[x.ch]=Math.round((1/x.cps)/totalInvCps*100)});
+  const sum=Object.values(optAllocs).reduce((s,v)=>s+v,0);
+  const diff=100-sum;
+  const bestCh=cpsByChannel.sort((a,b)=>a.cps-b.cps)[0].ch;
+  optAllocs[bestCh]+=diff;
+
+  const optResults=CHANNELS.map(ch=>{
+    const spend=budget*(optAllocs[ch]/100);
+    return computeChannel(ch,spend,cat);
+  });
+  const optTotals={spend:0,installs:0,trials:0,subs:0};
+  optResults.forEach(r=>{optTotals.spend+=r.spend;optTotals.installs+=r.installs;optTotals.trials+=r.trials;optTotals.subs+=r.subs});
+  optTotals.revenue=optTotals.subs*cat.arpu;
+  return{allocs:optAllocs,results:optResults,totals:optTotals};
+}
+
+// ── Schedule updates via rAF ──
+function scheduleUpdate(){
+  if(animFrame)cancelAnimationFrame(animFrame);
+  animFrame=requestAnimationFrame(()=>{renderAll();animFrame=null});
+}
+
+// ── Render Everything ──
+function renderAll(){
+  const{results,totals,budget,cat}=computeAll();
+  const opt=computeOptimal();
+
+  // Update dollar amounts on sliders
+  CHANNELS.forEach(ch=>{
+    const spend=budget*(allocs[ch]/100);
+    document.getElementById('dollar-'+ch).textContent=fmtK(spend);
+  });
+  document.getElementById('totalBar').textContent=fmtK(budget)+' (100%)';
+
+  // Edge case: zero budget
+  if(budget<=0){
+    renderEmptyState();
+    return;
+  }
+
+  // Funnel
+  renderFunnel(results,totals,cat);
+  // Channel cards
+  renderChannelCards(results,cat);
+  // Comparison
+  renderComparison(results,totals,opt,cat);
+  // Delta card
+  renderDelta(totals,opt,cat,budget);
+}
+
+function renderEmptyState(){
+  const emptyHtml='<div class="empty-state"><div class="icon">\ud83d\udcb8</div><div class="msg">Set a monthly budget to see the funnel</div><div class="sub">Try $10,000 to start</div></div>';
+  document.getElementById('funnelViz').innerHTML=emptyHtml;
+  document.getElementById('channelCards').innerHTML=emptyHtml;
+  document.getElementById('comparisonSection').innerHTML='<div class="empty-state" style="grid-column:span 3"><div class="msg">Adjust your budget above</div></div>';
+  document.getElementById('deltaCard').innerHTML='<div class="delta-card-title">Funnel Simulator Result</div><div style="text-align:center;padding:1rem;color:var(--text-dim)">Set budget to generate result</div>';
+}
+
+function renderFunnel(results,totals,cat){
+  const stages=[
+    {name:'Ad Spend',total:totals.spend,values:results.map(r=>r.spend),prefix:'$'},
+    {name:'Installs',total:totals.installs,values:results.map(r=>r.installs)},
+    {name:'Trials',total:totals.trials,values:results.map(r=>r.trials)},
+    {name:'Subscribers',total:totals.subs,values:results.map(r=>r.subs)},
+    {name:'Revenue',total:totals.revenue,values:results.map(r=>r.subs*cat.arpu),prefix:'$'}
+  ];
+
+  // Amplitude-style: each bar width proportional to value, tapered look
+  // Use sqrt scale so bottom stages stay visible
+  const maxVal=stages[0].total||1;
+  const barHeight=44;
+  let html='';
+
+  stages.forEach((stage,si)=>{
+    const ratio=stage.total/maxVal;
+    const widthPct=si===0?100:Math.max(12,Math.sqrt(ratio)*100);
+    const valStr=stage.prefix==='$'?fmtK(stage.total):fmtN(stage.total);
+
+    // Trapezoid: clip-path from previous width to current width
+    const prevRatio=si===0?1:(stages[si-1].total/maxVal);
+    const prevW=si===0?100:(si===1?100:Math.max(12,Math.sqrt(prevRatio)*100));
+    const curW=widthPct;
+    const leftTop=((100-prevW)/2);
+    const rightTop=leftTop+prevW;
+    const leftBot=((100-curW)/2);
+    const rightBot=leftBot+curW;
+
+    html+=`<div class="funnel-step">`;
+    html+=`<div class="funnel-step-name">${stage.name}</div>`;
+    html+=`<div class="funnel-bar-wrap">`;
+    html+=`<div class="funnel-trapezoid" style="width:100%;height:${barHeight}px;clip-path:polygon(${leftTop}% 0,${rightTop}% 0,${rightBot}% 100%,${leftBot}% 100%)">`;
+    html+=`<div class="funnel-trapezoid-inner">`;
+    const stageTotal=stage.values.reduce((s,v)=>s+v,0)||1;
+    CHANNELS.forEach((ch,ci)=>{
+      const segPct=(stage.values[ci]/stageTotal)*100;
+      if(segPct>0){
+        html+=`<div class="funnel-segment ${CH_CLASSES[ch]}" style="width:${segPct}%"></div>`;
+      }
+    });
+    html+=`</div></div></div>`;
+    html+=`<div class="funnel-step-value">${valStr}</div>`;
+    html+=`</div>`;
+
+    // Conversion rate between stages
+    if(si<stages.length-1){
+      let rate='';
+      if(si===0&&totals.spend>0){rate='CPI '+fmt(totals.spend/Math.max(totals.installs,1));}
+      if(si===1)rate=totals.installs>0?pct(totals.trials/totals.installs)+' trial':'';
+      if(si===2)rate=totals.trials>0?pct(totals.subs/totals.trials)+' paid':'';
+      if(si===3)rate='ARPU '+fmt(cat.arpu);
+      html+=`<div class="funnel-conv"><div class="funnel-conv-line"></div><span class="funnel-conv-rate">${rate}</span><div class="funnel-conv-line"></div></div>`;
+    }
+  });
+
+  document.getElementById('funnelViz').innerHTML=html;
+}
+
+function renderChannelCards(results,cat){
+  // Filter out channels with zero spend for sorting, but show all
+  const withSpend=results.filter(r=>r.spend>0);
+  const sorted=[...withSpend].sort((a,b)=>a.cps-b.cps);
+  const noSpend=results.filter(r=>r.spend<=0);
+  const ordered=[...sorted,...noSpend];
+
+  const bestCps=sorted.length>0?sorted[0].cps:Infinity;
+  const worstCps=sorted.length>1?sorted[sorted.length-1].cps:Infinity;
+  const maxCps=worstCps===Infinity?1:worstCps;
+
+  document.getElementById('channelCards').innerHTML=ordered.map((r,i)=>{
+    const isBest=r.spend>0&&r.cps===bestCps&&sorted.length>1;
+    const isWorst=r.spend>0&&r.cps===worstCps&&sorted.length>1&&bestCps!==worstCps;
+    const badge=isBest?'<span class="ch-card-badge badge-best">Most Efficient</span>':(isWorst?'<span class="ch-card-badge badge-worst">Least Efficient</span>':'');
+
+    // Efficiency bar: inverse CPS (lower CPS = longer bar)
+    const effPct=r.spend>0&&isFinite(r.cps)&&maxCps>0?Math.max(5,(1-(r.cps-bestCps)/(maxCps-bestCps||1))*100):0;
+    const effColor=isBest?'var(--green)':(isWorst?'var(--red)':CH_COLORS[r.ch]);
+
+    // Channel-specific trial and paid rates from category data
+    const chData=cat.channels[r.ch];
+
+    return`<div class="ch-card">
+      <div class="ch-card-head"><span class="ch-card-name">${CH_LOGOS[r.ch]}${CH_NAMES[r.ch]}</span>${badge}</div>
+      <div class="ch-card-grid">
+        <div class="ch-card-metric"><div class="label">Budget</div><div class="val">${fmtK(r.spend)}</div></div>
+        <div class="ch-card-metric"><div class="label">Installs</div><div class="val">${fmtN(r.installs)}</div></div>
+        <div class="ch-card-metric"><div class="label">Subscribers</div><div class="val">${fmtN(r.subs)}</div></div>
+        <div class="ch-card-metric"><div class="label">CPS</div><div class="val" style="color:${isBest?'var(--green)':(isWorst?'var(--red)':'var(--text)')}">${r.spend>0?fmt(r.cps):'\u2014'}</div></div>
+        <div class="ch-card-metric"><div class="label">CPI</div><div class="val">${fmt(chData.cpi)}</div></div>
+        <div class="ch-card-metric"><div class="label">Trial Rate</div><div class="val">${pct(chData.trial_rate)}</div></div>
+      </div>
+      <div class="eff-bar"><div class="eff-bar-fill" style="width:${effPct}%;background:${effColor}"></div></div>
+    </div>`}).join('');
+}
+
+function renderComparison(results,totals,opt,cat){
+  const delta=opt.totals.subs-totals.subs;
+  const deltaMrr=(opt.totals.subs-totals.subs)*cat.arpu;
+  const isPositive=delta>=0;
+  document.getElementById('comparisonSection').innerHTML=`
+    <div class="comp-col">
+      <h4>Your Allocation</h4>
+      ${CHANNELS.map(ch=>`<div class="comp-alloc"><span class="ch">${CH_LOGOS[ch]}${CH_NAMES[ch]}</span><span class="pct" style="color:${CH_COLORS[ch]}">${allocs[ch]}%</span></div>`).join('')}
+      <div class="comp-result"><div class="num">${fmtN(totals.subs)}</div><div class="lbl">Subscribers / mo</div></div>
+    </div>
+    <div class="comp-delta">
+      <div>
+        <div class="delta-num" style="color:${isPositive?'var(--green)':'var(--red)'}">${isPositive?'+':''}${fmtN(delta)}</div>
+        <div class="delta-sub">subscribers/mo</div>
+        <div class="delta-mrr" style="color:${isPositive?'var(--green)':'var(--red)'}">${isPositive?'+':''}${fmtK(deltaMrr)} MRR</div>
+        <button class="btn-optimal" onclick="switchToOptimal()" style="margin-top:0.75rem">Switch to Optimal</button>
+      </div>
+    </div>
+    <div class="comp-col">
+      <h4>Category Optimal</h4>
+      ${CHANNELS.map(ch=>`<div class="comp-alloc"><span class="ch">${CH_LOGOS[ch]}${CH_NAMES[ch]}</span><span class="pct" style="color:${CH_COLORS[ch]}">${opt.allocs[ch]}%</span></div>`).join('')}
+      <div class="comp-result"><div class="num" style="color:var(--green)">${fmtN(opt.totals.subs)}</div><div class="lbl">Subscribers / mo</div></div>
+    </div>`;
+}
+
+function renderDelta(totals,opt,cat,budget){
+  const delta=opt.totals.subs-totals.subs;
+  const deltaMrr=delta*cat.arpu;
+  const isPositive=delta>=0;
+  document.getElementById('deltaCard').innerHTML=`
+    <div class="delta-card-title">Funnel Simulator Result</div>
+    <div class="delta-card-row"><span>Category</span><span class="val">${cat.icon} ${cat.name}</span></div>
+    <div class="delta-card-row"><span>Budget</span><span class="val">${fmtK(budget)}/mo</span></div>
+    <hr class="delta-card-divider">
+    <div class="delta-card-row"><span>Current mix</span><span class="val">${fmtN(totals.subs)} subscribers</span></div>
+    <div class="delta-card-row"><span>Optimal mix</span><span class="val">${fmtN(opt.totals.subs)} subscribers</span></div>
+    <hr class="delta-card-divider">
+    <div class="delta-card-highlight">
+      <div class="big" style="color:${isPositive?'var(--green)':'var(--red)'}">${isPositive?'+':''}${fmtN(delta)} subscribers/mo</div>
+      <div class="sub">${isPositive?'+':''}${fmtK(deltaMrr)} MRR</div>
+    </div>
+    <div class="delta-card-footer"><a href="https://coreplan.airbridge.io/waitinglist?utm_source=funnel-simulator&utm_medium=tool&utm_campaign=linkedin-gtm" target="_blank">coreplan.airbridge.io/simulator</a></div>`;
+}
+
+// ── Switch to Optimal ──
+function switchToOptimal(){
+  const opt=computeOptimal();
+  const startAllocs={...allocs};
+  const targetAllocs=opt.allocs;
+  const startTime=performance.now();
+  const duration=600;
+  locks={meta:false,google:false,tiktok:false,asa:false};
+  CHANNELS.forEach(ch=>{
+    const btn=document.getElementById('lock-'+ch);
+    btn.classList.remove('locked');btn.textContent='\ud83d\udd13';
+  });
+  function animate(now){
+    const t=Math.min((now-startTime)/duration,1);
+    const ease=1-Math.pow(1-t,3);
+    CHANNELS.forEach(ch=>{
+      allocs[ch]=Math.round(startAllocs[ch]+(targetAllocs[ch]-startAllocs[ch])*ease);
+      document.getElementById('slider-'+ch).value=allocs[ch];
+      document.getElementById('pct-'+ch).textContent=allocs[ch]+'%';
+    });
+    updateSliderBgs();
+    renderAll();
+    if(t<1)requestAnimationFrame(animate);
+    else{
+      CHANNELS.forEach(ch=>{allocs[ch]=targetAllocs[ch];document.getElementById('slider-'+ch).value=allocs[ch];document.getElementById('pct-'+ch).textContent=allocs[ch]+'%'});
+      updateSliderBgs();renderAll();
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+// ── Email Gate ──
+
+// ── Share ──
+function shareLinkedIn(){
+  const cat=DATA[currentCategory];
+  const{totals}=computeAll();
+  const opt=computeOptimal();
+  const delta=Math.round(opt.totals.subs-totals.subs);
+  const text=encodeURIComponent(`I just ran a subscription funnel simulation for ${cat.name} apps.\n\nMy current channel mix: ${Math.round(totals.subs)} subscribers/mo\nOptimal mix: ${Math.round(opt.totals.subs)} subscribers/mo\nDelta: +${delta} subscribers = +$${Math.round(delta*cat.arpu)} MRR\n\nSame budget. Different allocation.\n\nTry it yourself:`);
+  const url=encodeURIComponent('https://owenchoi-kr.github.io/funnel-simulator/');
+  window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}&summary=${text}`,'_blank');
+}
+
+function copyResult(){
+  const cat=DATA[currentCategory];
+  const{totals,budget}=computeAll();
+  const opt=computeOptimal();
+  const delta=Math.round(opt.totals.subs-totals.subs);
+  const deltaMrr=Math.round(delta*cat.arpu);
+  const text=`FUNNEL SIMULATOR RESULT\n\nCategory: ${cat.name}\nBudget: ${fmtK(budget)}/mo\n\nCurrent mix: ${Math.round(totals.subs)} subscribers\nOptimal mix: ${Math.round(opt.totals.subs)} subscribers\n---\nDelta: +${delta} subscribers/mo\n       +$${deltaMrr} MRR\n\ncoreplan.airbridge.io/simulator`;
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn=document.querySelector('.btn-share-copy');
+    btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',2000);
+  });
+}
+
+// ── Init ──
+initCategories();
+buildSliders();
+renderAll();
+</script>
+</body>
+</html>
